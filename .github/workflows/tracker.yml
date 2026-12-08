@@ -1,0 +1,35 @@
+name: Collecte quotidienne KingCardz
+
+on:
+  schedule:
+    # S'exécute tous les jours à 20h00 UTC (21h00 heure de Paris en hiver)
+    - cron: '0 20 * * *'
+  # Permet de lancer la collecte manuellement d'un clic pour tester
+  workflow_dispatch:
+
+jobs:
+  collect-prices:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer les fichiers du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer la bibliothèque requests
+        run: pip install requests
+
+      - name: Exécuter le collecteur KingCardz
+        run: python src/kingcardz/collectors/collect_prices.py
+
+      - name: Sauvegarder le fichier JSON du jour
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/samples/
+          git diff --staged --quiet || git commit -m "Collecte Scryfall du $(date -u +%Y-%m-%d)"
+          git push
