@@ -1,10 +1,9 @@
-import json
 from datetime import date
+import json
 from pathlib import Path
 from typing import Any
 import requests
 
-# Flux JSON public Price Guide MTG de Cardmarket (à vérifier lors du test Jalon 1)
 CARDMARKET_PRICE_GUIDE_URL = (
     "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json"
 )
@@ -14,8 +13,22 @@ HEADERS = {
 }
 
 
+def find_latest_scryfall_file(samples_dir: Path = Path("docs/samples")) -> Path:
+    """Trouve le fichier JSON Scryfall le plus récent dans docs/samples/."""
+    candidates = sorted(samples_dir.glob("*scryfall*.json"))
+    if not candidates:
+        candidates = sorted(
+            p
+            for p in samples_dir.glob("*.json")
+            if not p.name.startswith(("cardmarket", "frankfurter"))
+        )
+    if not candidates:
+        raise FileNotFoundError(f"Aucun fichier JSON Scryfall trouvé dans {samples_dir}")
+    return candidates[-1]
+
+
 def extract_cardmarket_ids(scryfall_cards: list[dict[str, Any]]) -> set[int]:
-    """Récupère les cardmarket_id valides depuis le brut Scryfall (279 cartes)."""
+    """Récupère les cardmarket_id valides depuis le brut Scryfall."""
     return {
         int(card["cardmarket_id"])
         for card in scryfall_cards
@@ -33,7 +46,6 @@ def fetch_cardmarket_prices(
     response.raise_for_status()
     payload = response.json()
 
-    # Sauvegarde brute telle que reçue (exigence F1 / F2)
     raw_output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(raw_output_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
@@ -48,11 +60,13 @@ def fetch_cardmarket_prices(
 
 if __name__ == "__main__":
     today = date.today().isoformat()
-    with open("scryfall_raw_2026-12-08.json", "r", encoding="utf-8") as f:
+    scryfall_file = find_latest_scryfall_file()
+    print(f"Lecture du fichier Scryfall : {scryfall_file}")
+
+    with open(scryfall_file, "r", encoding="utf-8") as f:
         scryfall_data = json.load(f)
 
     ids = extract_cardmarket_ids(scryfall_data)
-    filtered = fetch_cardmarket_prices(
-        ids, Path(f"data/raw/cardmarket/cardmarket_raw_{today}.json")
-    )
-    print(f"{len(filtered)}/{len(ids)} cartes retrouvées sur Cardmarket.")
+    output_file = Path(f"data/raw/cardmarket/cardmarket_raw_{today}.json")
+    filtered = fetch_cardmarket_prices(ids, output_file)
+    print(f"Cardmarket OK : {len(filtered)}/{len(ids)} cartes retrouvées -> {output_file}")
