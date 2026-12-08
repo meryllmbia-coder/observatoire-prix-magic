@@ -20,16 +20,31 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Installer la bibliothèque requests
-        run: pip install requests
+      - name: Installer les bibliothèques Python
+        run: pip install requests pandas
 
-      - name: Exécuter le collecteur KingCardz
+      - name: Exécuter le collecteur KingCardz (Scryfall)
         run: python src/kingcardz/collectors/collect_prices.py
 
-      - name: Sauvegarder le fichier JSON du jour
+      - name: Exécuter le collecteur Cardmarket
+        env:
+          PYTHONPATH: src
+        run: python -m kingcardz.collectors.cardmarket
+
+      - name: Exécuter le collecteur Frankfurter (USD -> EUR)
+        env:
+          PYTHONPATH: src
+        run: python -m kingcardz.collectors.frankfurter
+
+      - name: Rapprocher et normaliser les 3 sources
+        env:
+          PYTHONPATH: src
+        run: python -m kingcardz.transformers.reconcile
+
+      - name: Sauvegarder les fichiers du jour
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/samples/
-          git diff --staged --quiet || git commit -m "Collecte Scryfall du $(date -u +%Y-%m-%d)"
+          git add docs/samples/ data/
+          git diff --staged --quiet || git commit -m "Collecte multi-sources du $(date -u +%Y-%m-%d)"
           git push
