@@ -9,6 +9,8 @@ from typing import Any
 
 import pandas as pd
 
+from kingcardz.collectors.cardmarket import find_latest_scryfall_file
+
 
 def normalize_scryfall(
     scryfall_cards: list[dict[str, Any]], collect_date: str
@@ -158,7 +160,7 @@ def run_reconciliation(
 if __name__ == "__main__":
     today = date.today().isoformat()
     df_result = run_reconciliation(
-        scryfall_path=Path(f"data/raw/scryfall/scryfall_raw_{today}.json"),
+        scryfall_path=find_latest_scryfall_file(),
         cardmarket_path=Path(f"data/raw/cardmarket/cardmarket_raw_{today}.json"),
         frankfurter_path=Path(f"data/raw/frankfurter/frankfurter_raw_{today}.json"),
         output_csv_path=Path(f"data/processed/prix_unifies_{today}.csv"),
