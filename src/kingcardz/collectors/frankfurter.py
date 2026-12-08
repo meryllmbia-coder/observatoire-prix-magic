@@ -1,5 +1,5 @@
-import json
 from datetime import date
+import json
 from pathlib import Path
 from typing import Any
 import requests
@@ -22,3 +22,10 @@ def fetch_usd_to_eur_rate(raw_output_path: Path) -> dict[str, Any]:
         "date_taux": payload["date"],
         "taux_usd_eur": float(payload["rates"]["EUR"]),
     }
+
+
+if __name__ == "__main__":
+    today = date.today().isoformat()
+    output_file = Path(f"data/raw/frankfurter/frankfurter_raw_{today}.json")
+    result = fetch_usd_to_eur_rate(output_file)
+    print(f"Frankfurter OK ({result['date_taux']}) : 1 USD = {result['taux_usd_eur']} EUR -> {output_file}")
